@@ -83,7 +83,7 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./css/styles.css?v=20261203i" />
+    <link rel="stylesheet" href="./css/styles.css?v=20261203j" />
   </head>
   <body>
     <div class="stage" id="stage">
@@ -127,7 +127,7 @@
       ></video>
 
       <!-- Scene Audio Tracks -->
-      <audio id="intro-audio" src="./assets/audio/intro-woh-aa-gaya.mp3" autoplay preload="auto"></audio>
+      <audio id="intro-audio" src="./assets/audio/intro-woh-aa-gaya.mp3" preload="auto"></audio>
       <audio id="scene2-audio" src="./assets/audio/scene2-ready.mp3" preload="auto"></audio>
       <audio id="dance-audio" src="./assets/audio/dance-swag.mp3" preload="auto"></audio>
 
@@ -150,6 +150,12 @@
 
       <!-- Active Scene Center Stage -->
       <main class="scene-stage" id="scene-stage" aria-live="polite"></main>
+
+      <!-- Autoplay-blocked audio unlock pill (hidden automatically once sound starts) -->
+      <button type="button" class="audio-unlock-pill" id="audio-unlock-pill" hidden>
+        <span class="tap-dot" aria-hidden="true"></span>
+        <span>Tap anywhere to play sound</span>
+      </button>
 
       <!-- Section Detail Modal (opens when choosing any of the 5 options in Scene 4) -->
       <div class="detail-backdrop" id="detail-backdrop" data-no-tap hidden>
@@ -199,7 +205,7 @@
         <p>Contact: kabeeraditya05@gmail.com · LinkedIn: https://www.linkedin.com/in/kabeer-aditya-32586a2b8/</p>
       </section>
     </noscript>
-    <script src="./js/data.js?v=20261203i"></script>
-    <script src="./js/scene-player.js?v=20261203i"></script>
+    <script src="./js/data.js?v=20261203k"></script>
+    <script src="./js/scene-player.js?v=20261203k"></script>
   </body>
 </html>

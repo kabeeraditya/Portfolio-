@@ -112,6 +112,7 @@
     const counterEl = document.getElementById("scene-counter");
     const progressEl = document.getElementById("scene-progress-fill");
     const tapLabelEl = document.getElementById("tap-prompt-label");
+    const audioUnlockPill = document.getElementById("audio-unlock-pill");
     const rippleLayer = document.getElementById("tap-ripple-layer");
 
     const prevBtn = document.getElementById("prev-scene-btn");
@@ -139,6 +140,7 @@
     let activeCompanyIdx = 0;
     let desiredSceneSeek = null;
     let isSoundMuted = false;
+    let audioSlotsPrimed = false;
     let introPendingUnlock = false;
     let scene2PendingUnlock = false;
     let dancePendingUnlock = false;
@@ -698,17 +700,53 @@
       } catch (_) {}
     }
 
-    function playTrack(track, onBlocked) {
+    function setAudioUnlockPrompt(show) {
+      stage.classList.toggle("needs-audio-unlock", Boolean(show));
+      if (audioUnlockPill) audioUnlockPill.hidden = !show;
+    }
+
+    function primeAudioSlots(activeTrack) {
+      if (audioSlotsPrimed || isSoundMuted) return;
+      audioSlotsPrimed = true;
+      [introAudio, scene2Audio, danceAudio].forEach((a) => {
+        if (!a || a === activeTrack || !a.paused) return;
+        try {
+          a.muted = true;
+          const p = a.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              a.pause();
+              a.currentTime = 0;
+              a.muted = isSoundMuted;
+            }).catch(() => {
+              a.muted = isSoundMuted;
+            });
+          } else {
+            a.muted = isSoundMuted;
+          }
+        } catch (_) {
+          a.muted = isSoundMuted;
+        }
+      });
+    }
+
+    function playTrack(track, onBlocked, onPlaying) {
       if (!track) return;
       track.muted = isSoundMuted;
       if (isSoundMuted) return;
       try {
-        track.currentTime = 0;
+        if (track.readyState >= 1 && track.currentTime > 0.05) {
+          track.currentTime = 0;
+        }
         const p = track.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => {
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            if (typeof onPlaying === "function") onPlaying();
+          }).catch(() => {
             if (typeof onBlocked === "function") onBlocked();
           });
+        } else if (typeof onPlaying === "function") {
+          onPlaying();
         }
       } catch (_) {
         if (typeof onBlocked === "function") onBlocked();
@@ -724,33 +762,47 @@
         stopTrack(danceAudio);
         scene2PendingUnlock = false;
         dancePendingUnlock = false;
-        introPendingUnlock = false;
-        // If declarative autoplay already started introAudio smoothly near 0, let it continue uninterrupted!
-        if (introAudio && !introAudio.paused && !isSoundMuted && introAudio.currentTime < 1.5) {
-          introAudio.muted = false;
-          return;
-        }
-        playTrack(introAudio, () => {
-          introPendingUnlock = true;
-          stage.classList.add("needs-audio-unlock");
-          if (tapLabelEl && scenes[activeIdx] && scenes[activeIdx].id === "name") {
-            tapLabelEl.textContent = "Tap anywhere to start with sound";
+        playTrack(
+          introAudio,
+          () => {
+            introPendingUnlock = true;
+            setAudioUnlockPrompt(true);
+            if (tapLabelEl && scenes[activeIdx] && scenes[activeIdx].id === "name") {
+              tapLabelEl.textContent = "Tap anywhere to start with sound";
+            }
+          },
+          () => {
+            introPendingUnlock = false;
+            setAudioUnlockPrompt(false);
           }
-        });
+        );
+        // Fallback guard if browser pauses or delays autoplay silently without rejecting immediately
+        setTimeout(() => {
+          if (scenes[activeIdx] && scenes[activeIdx].id === "name" && !isSoundMuted && introAudio && introAudio.paused) {
+            introPendingUnlock = true;
+            setAudioUnlockPrompt(true);
+            if (tapLabelEl) tapLabelEl.textContent = "Tap anywhere to start with sound";
+          }
+        }, 650);
         return;
       }
 
-      stage.classList.remove("needs-audio-unlock");
+      setAudioUnlockPrompt(false);
 
       if (sc.videoSource === "scene2") {
         stopTrack(introAudio);
         stopTrack(danceAudio);
         introPendingUnlock = false;
         dancePendingUnlock = false;
-        scene2PendingUnlock = false;
-        playTrack(scene2Audio, () => {
-          scene2PendingUnlock = true;
-        });
+        playTrack(
+          scene2Audio,
+          () => {
+            scene2PendingUnlock = true;
+          },
+          () => {
+            scene2PendingUnlock = false;
+          }
+        );
         return;
       }
 
@@ -759,10 +811,15 @@
         stopTrack(scene2Audio);
         introPendingUnlock = false;
         scene2PendingUnlock = false;
-        dancePendingUnlock = false;
-        playTrack(danceAudio, () => {
-          dancePendingUnlock = true;
-        });
+        playTrack(
+          danceAudio,
+          () => {
+            dancePendingUnlock = true;
+          },
+          () => {
+            dancePendingUnlock = false;
+          }
+        );
         return;
       }
 
@@ -783,20 +840,39 @@
       if (!sc) return;
 
       if (introPendingUnlock && introAudio && sc.id === "name") {
-        introPendingUnlock = false;
         justUnlockedAudioAt = performance.now();
-        stage.classList.remove("needs-audio-unlock");
-        if (tapLabelEl) tapLabelEl.textContent = sc.prompt || "Tap anywhere to continue";
-        playTrack(introAudio);
+        primeAudioSlots(introAudio);
+        playTrack(
+          introAudio,
+          () => {
+            introPendingUnlock = true;
+          },
+          () => {
+            introPendingUnlock = false;
+            setAudioUnlockPrompt(false);
+            if (tapLabelEl) tapLabelEl.textContent = sc.prompt || "Tap anywhere to continue";
+          }
+        );
+        return;
       }
       if (scene2PendingUnlock && scene2Audio && sc.videoSource === "scene2") {
-        scene2PendingUnlock = false;
-        playTrack(scene2Audio);
+        primeAudioSlots(scene2Audio);
+        playTrack(scene2Audio, null, () => {
+          scene2PendingUnlock = false;
+        });
+        return;
       }
       if (dancePendingUnlock && danceAudio && sc.videoSource === "dance") {
-        dancePendingUnlock = false;
-        playTrack(danceAudio);
+        primeAudioSlots(danceAudio);
+        playTrack(danceAudio, null, () => {
+          dancePendingUnlock = false;
+        });
+        return;
       }
+
+      const activeTrack =
+        sc.id === "name" ? introAudio : sc.videoSource === "scene2" ? scene2Audio : sc.videoSource === "dance" ? danceAudio : null;
+      primeAudioSlots(activeTrack);
     }
 
     function goToScene(idx) {
@@ -939,9 +1015,30 @@
         goToScene(0);
       });
 
-    window.addEventListener("touchstart", unlockAudioOnGesture, { capture: true, passive: true });
-    window.addEventListener("pointerdown", unlockAudioOnGesture, { capture: true, passive: true });
-    window.addEventListener("mousedown", unlockAudioOnGesture, { capture: true, passive: true });
+    if (audioUnlockPill) {
+      audioUnlockPill.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (isSoundMuted) {
+          isSoundMuted = false;
+          if (toggleSoundBtn) toggleSoundBtn.textContent = "Sound Off";
+        }
+        primeAudioSlots(introAudio);
+        playTrack(
+          introAudio,
+          null,
+          () => {
+            introPendingUnlock = false;
+            setAudioUnlockPrompt(false);
+            if (tapLabelEl && scenes[activeIdx]) {
+              tapLabelEl.textContent = scenes[activeIdx].prompt || "Tap anywhere to continue";
+            }
+          }
+        );
+      });
+    }
+
+    window.addEventListener("touchend", unlockAudioOnGesture, { capture: true, passive: true });
+    window.addEventListener("click", unlockAudioOnGesture, { capture: true, passive: true });
     window.addEventListener("keydown", unlockAudioOnGesture, { capture: true, passive: true });
 
     if (toggleSoundBtn) {
