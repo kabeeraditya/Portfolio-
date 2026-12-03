@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Kabeer Aditya — Interactive Video Resume</title>
+    <meta
+      name="description"
+      content="Interactive video resume of Kabeer Aditya — Filmmaking, Marketing, Content, Management & Public Policy at IIM Sambalpur."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2309090b'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23fff8ee' font-family='Georgia,serif' font-size='38'%3EK%3C/text%3E%3C/svg%3E"
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,500&family=JetBrains+Mono:wght@500;600&family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,600;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="./css/styles.css?v=20261203c" />
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <video
+        id="bg-video"
+        class="bg-video"
+        src="./assets/video/reel.mp4"
+        muted
+        playsinline
+        autoplay
+        preload="auto"
+      ></video>
+
+      <video
+        id="scene2-video"
+        class="bg-video scene2-video"
+        src="./assets/video/scene2.mp4"
+        muted
+        playsinline
+        loop
+        preload="auto"
+      ></video>
+
+      <video
+        id="scene3-dance-video"
+        class="bg-video scene3-dance-video"
+        src="./assets/video/scene3-dance.mp4"
+        muted
+        playsinline
+        preload="auto"
+      ></video>
+
+      <video
+        id="scene3-bg-video"
+        class="bg-video scene3-bg-video"
+        src="./assets/video/scene3-bg.mp4"
+        muted
+        playsinline
+        loop
+        preload="auto"
+      ></video>
+
+      <!-- Scene Audio Tracks -->
+      <audio id="intro-audio" src="./assets/audio/intro-woh-aa-gaya.mp3" autoplay preload="auto"></audio>
+      <audio id="scene2-audio" src="./assets/audio/scene2-ready.mp3" preload="auto"></audio>
+      <audio id="dance-audio" src="./assets/audio/dance-swag.mp3" preload="auto"></audio>
+
+      <!-- Scene 2: Larger 35mm Film-Reel Borders (Top & Bottom Only) -->
+      <div class="scene2-film-borders" id="scene2-film-borders" aria-hidden="true">
+        <div class="reel-border-top"></div>
+        <div class="reel-border-bottom"></div>
+      </div>
+
+      <div class="stage-scrim" id="stage-scrim" aria-hidden="true"></div>
+      <div class="tap-ripple-layer" id="tap-ripple-layer" aria-hidden="true"></div>
+
+      <!-- Minimal Top HUD (Top-right actions only) -->
+      <header class="hud-top" data-no-tap>
+        <div class="hud-actions">
+          <button type="button" class="hud-chip" id="toggle-sound-btn">Sound Off</button>
+          <button type="button" class="hud-chip connect-btn" id="connect-now-btn">Connect Now</button>
+        </div>
+      </header>
+
+      <!-- Active Scene Center Stage -->
+      <main class="scene-stage" id="scene-stage" aria-live="polite"></main>
+
+      <!-- Section Detail Modal (opens when choosing any of the 5 options in Scene 4) -->
+      <div class="detail-backdrop" id="detail-backdrop" data-no-tap hidden>
+        <div class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+          <div class="detail-header">
+            <div>
+              <span class="detail-kicker" id="detail-kicker">01</span>
+              <h2 class="detail-title" id="detail-title">Section</h2>
+              <p class="detail-sub" id="detail-sub"></p>
+            </div>
+            <button type="button" class="detail-close" id="detail-close-btn" aria-label="Close">✕</button>
+          </div>
+          <div class="detail-body" id="detail-body"></div>
+          <div class="detail-footer" id="detail-footer" hidden>
+            <button type="button" class="nav-btn" id="detail-prev-btn">← Previous Experience</button>
+            <button type="button" class="nav-btn primary" id="detail-next-btn">Next Experience →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom HUD -->
+      <footer class="hud-bottom" data-no-tap>
+        <div class="hud-bottom-left">
+          <button type="button" class="nav-btn" id="prev-scene-btn">← Back</button>
+        </div>
+
+        <div class="tap-prompt" id="tap-prompt">
+          <span class="tap-dot" aria-hidden="true"></span>
+          <span id="tap-prompt-label">Tap anywhere to continue</span>
+        </div>
+
+        <div class="hud-bottom-right">
+          <button type="button" class="nav-btn primary" id="next-scene-btn">Next →</button>
+        </div>
+      </footer>
+
+      <div class="scene-progress-track" aria-hidden="true">
+        <div class="scene-progress-fill" id="scene-progress-fill"></div>
+      </div>
+    </div>
+
+    <script src="./js/data.js?v=20261203c"></script>
+    <script src="./js/scene-player.js?v=20261203c"></script>
+  </body>
+</html>
