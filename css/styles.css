@@ -1841,8 +1841,13 @@ a {
     bottom: 32px;
     height: calc(100% - 64px);
   }
+  .intro-name {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    gap: 0.38em;
+  }
   .name-word-same {
-    font-size: clamp(3.3rem, 15.5vw, 5.2rem);
+    font-size: clamp(2.25rem, 10.6vw, 3.6rem);
   }
   .pillar-word {
     font-size: clamp(1.95rem, 9.8vw, 3.1rem);
