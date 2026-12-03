@@ -17,6 +17,7 @@
     experience: { src: "./assets/hover/mehnati-hu.png", alt: "Mehnati Hu" },
     filmmaking: { src: "./assets/hover/creative-hu.png", alt: "Creative Hu" },
     education: { src: "./assets/hover/padha-likha-hu.png", alt: "Padha Likha Hu" },
+    additional: { src: "./assets/hover/aur-gyaan-lo.png?v=2", alt: "Aur Gyaan Lo" },
     por: { src: "./assets/hover/zimmedaar-hu.png", alt: "Zimmedaar Hu" },
     contact: { src: "./assets/hover/lets-connect.png", alt: "Let's Connect" },
   };
@@ -33,8 +34,7 @@
       .map(
         (src, i) => `
         <div class="film-frame">
-          <img src="${src}" alt="${title} frame ${i + 1}" loading="lazy" />
-          <span class="film-frame-stamp">FRAME ${String(i + 1).padStart(2, "0")}</span>
+          <img src="${src}" alt="${title} photo ${i + 1}" loading="lazy" />
         </div>`
       )
       .join("");
@@ -333,9 +333,6 @@
           );
         }
 
-        const skillsLine = (opt.skills || []).join(" · ");
-        const langsLine = (opt.languages || []).join(" · ");
-
         detailBody.innerHTML = `
           <div class="contact-grid">
             <div class="detail-item">
@@ -345,6 +342,14 @@
               <p class="detail-meta">${p.location} · Available for Public Policy, CSR, Brand Marketing &amp; Filmmaking collaborations.</p>
               <div class="contact-links-row">${links.join("")}</div>
             </div>
+          </div>
+        `;
+      } else if (opt.isAdditional) {
+        const skillsLine = (opt.skills || []).join(" · ");
+        const langsLine = (opt.languages || []).join(" · ");
+
+        detailBody.innerHTML = `
+          <div class="contact-grid">
             <div class="detail-item">
               <div class="detail-item-top">
                 <h3>Technical &amp; Domain Skills</h3>
@@ -506,6 +511,12 @@
                 title: "Educational Background",
                 sub: "IIM Sambalpur · 96% Class XII · Merit Award",
               })}
+              ${buildCameraBox({
+                id: "additional",
+                tag: "SKILLS & LANGUAGES",
+                title: "Additional Information",
+                sub: "Video Editing · Cinematography · Policy · Languages",
+              })}
             </div>
 
             <!-- Huge Center Cutout (No label below legs) -->
@@ -531,7 +542,7 @@
                 id: "contact",
                 tag: "CONNECT",
                 title: "Contact Info",
-                sub: "Email · Phone · LinkedIn · Skills",
+                sub: "Email · Phone · LinkedIn",
               })}
             </div>
           </div>

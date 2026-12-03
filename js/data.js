@@ -386,11 +386,10 @@ window.RESUME_SCENES = {
       ],
     },
     {
-      id: "contact",
-      number: "05",
-      title: "Contact",
-      subtitle: "Get in touch · Skills & Languages",
-      isContact: true,
+      id: "additional",
+      title: "Additional Information",
+      subtitle: "Technical & Domain Skills · Languages",
+      isAdditional: true,
       skills: [
         "CapCut",
         "DaVinci Resolve",
@@ -406,6 +405,12 @@ window.RESUME_SCENES = {
         "Community Outreach",
       ],
       languages: ["Hindi", "English"],
+    },
+    {
+      id: "contact",
+      title: "Contact",
+      subtitle: "Get in touch · Email · Phone · LinkedIn",
+      isContact: true,
     },
   ],
 };
