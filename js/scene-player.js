@@ -135,6 +135,7 @@
         const nextSrc = targetMap[key];
         if (!el || !nextSrc) return;
         const wasPlaying = !el.paused;
+        el.preload = key === "part1" ? "auto" : "metadata";
         el.src = nextSrc;
         el.load();
         if (forceReloadActive && wasPlaying) {
@@ -700,26 +701,64 @@
       }
     }
 
+    function getVideoForKey(key) {
+      if (key === "scene2") return scene2Video;
+      if (key === "scene3bg") return scene3BgVideo;
+      return key ? partVideos[key] || null : null;
+    }
+
+    function prefetchNextSceneVideo(idx) {
+      const nextSc = scenes[(idx + 1) % total];
+      if (!nextSc || !nextSc.videoSource) return;
+      const nextVid = getVideoForKey(nextSc.videoSource);
+      if (nextVid && nextVid.preload !== "auto") {
+        nextVid.preload = "auto";
+        if (nextVid.readyState === 0 && nextVid.networkState === 0) {
+          try {
+            nextVid.load();
+          } catch (_) {}
+        }
+      }
+    }
+
+    function playMutedLoopVideo(v, sc, targetTime) {
+      if (!v) return;
+      v.muted = true;
+      v.preload = "auto";
+      if (v.networkState === 0 || v.networkState === 3) {
+        try {
+          v.load();
+        } catch (_) {}
+      }
+      const attemptPlay = () => {
+        if (scenes[activeIdx] !== sc) return;
+        try {
+          if (v.readyState >= 1 && typeof targetTime === "number") {
+            v.currentTime = targetTime;
+          }
+          const p = v.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch (_) {}
+      };
+      attemptPlay();
+      if (v.readyState < 2) {
+        v.addEventListener("canplay", attemptPlay, { once: true });
+      }
+    }
+
     function syncVideoToScene(idx) {
       const sc = scenes[idx];
+      prefetchNextSceneVideo(idx);
 
       if (sc.videoSource === "scene2" && scene2Video) {
         pauseAllVideosExcept("scene2");
-        try {
-          scene2Video.currentTime = sc.enterFrom ?? 0;
-          const p = scene2Video.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
-        } catch (_) {}
+        playMutedLoopVideo(scene2Video, sc, sc.enterFrom ?? 0);
         return;
       }
 
       if (sc.videoSource === "scene3bg" && scene3BgVideo) {
         pauseAllVideosExcept("scene3bg");
-        try {
-          scene3BgVideo.currentTime = 0;
-          const p = scene3BgVideo.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
-        } catch (_) {}
+        playMutedLoopVideo(scene3BgVideo, sc, 0);
         return;
       }
 
