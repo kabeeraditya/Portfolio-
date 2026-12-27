@@ -119,7 +119,7 @@
     const mobileVideoSources = {
       part1: "./assets/video/part1-kabirs-mobile.mp4?v=20261227s",
       part2: "./assets/video/part2-curtain-mobile.mp4?v=20261227t",
-      part3: "./assets/video/part3-disco-mobile.mp4?v=20261227t",
+      part3: "./assets/video/part3-disco-mobile.mp4?v=20261227u",
     };
     const portraitMediaQuery = window.matchMedia("(max-width: 768px) and (orientation: portrait)");
     let usingMobileVideos = false;
