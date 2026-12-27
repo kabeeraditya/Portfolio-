@@ -1,9 +1,10 @@
 /**
- * Minimal Scene Choreography & 5-Option Interactive Resume Data
- * Scene 1: KABEER ADITYA
- * Scene 2: FILMMAKING / MARKETING / CONTENT
- * Scene 3: Unobstructed Dance Performance (auto-advances to Scene 4 when dance finishes, or on tap)
- * Scene 4: 5 Interactive Resume Options (Educational BG, Professional Experience, Filmmaking, POR, Contact)
+ * Minimal 5-Scene Tap Choreography & 6-Option Interactive Resume Data
+ * Scene 1: Bollywood Kabirs Flowing Corridor (part1-kabirs.mp4)
+ * Tap -> Scene 2: Red Velvet Curtain Opening & Crowned Kabeer Aditya Throne (part2-curtain.mp4)
+ * Tap -> Scene 3: Disco Lights Dance Finale & Welcome Bow (part3-disco.mp4)
+ * Tap / Auto -> Scene 4: FILMMAKING / MARKETING / CONTENT (scene2.mp4 + scene2-ready.mp3)
+ * Tap -> Scene 5: Interactive Polaroid Stage (About Me + 6 Polaroid Cameras)
  */
 
 window.RESUME_SCENES = {
@@ -19,21 +20,50 @@ window.RESUME_SCENES = {
 
   scenes: [
     {
-      id: "name",
-      shortLabel: "01 Name",
-      type: "statement",
+      id: "part1",
+      shortLabel: "01 Kabirs",
+      type: "intro",
+      videoSource: "part1",
       enterFrom: 0.0,
-      loopStart: 0.2,
-      loopEnd: 4.4,
+      loopStart: 0.0,
+      loopEnd: null,
       pauseAt: null,
       autoAdvanceAt: null,
-      headline: "KABEER ADITYA",
+      headline: "",
       subline: "",
-      prompt: "Tap anywhere to continue",
+      prompt: "Tap or scroll for curtain reveal",
+    },
+    {
+      id: "part2",
+      shortLabel: "02 Curtain",
+      type: "intro",
+      videoSource: "part2",
+      enterFrom: 0.0,
+      loopStart: 0.0,
+      loopEnd: null,
+      pauseAt: null,
+      autoAdvanceAt: null,
+      headline: "",
+      subline: "",
+      prompt: "Tap or scroll for dance sequence",
+    },
+    {
+      id: "part3",
+      shortLabel: "03 Dance",
+      type: "intro",
+      videoSource: "part3",
+      enterFrom: 0.0,
+      loopStart: 0.0,
+      loopEnd: null,
+      pauseAt: null,
+      autoAdvanceAt: null,
+      headline: "",
+      subline: "",
+      prompt: "Watch the dance — or tap anywhere to continue",
     },
     {
       id: "pillars",
-      shortLabel: "02 Craft",
+      shortLabel: "04 Craft",
       type: "statement",
       videoSource: "scene2",
       enterFrom: 0.0,
@@ -41,27 +71,13 @@ window.RESUME_SCENES = {
       loopEnd: 19.5,
       pauseAt: null,
       autoAdvanceAt: null,
-      headline: "FILMMAKING / MARKETING / CONTENT",
+      headline: "FILMMAKING / CONTENT / MARKETING",
       subline: "",
       prompt: "Tap anywhere to continue",
     },
     {
-      id: "dance",
-      shortLabel: "03 Dance",
-      type: "dance",
-      videoSource: "dance",
-      enterFrom: 0.0,
-      loopStart: 0.0,
-      loopEnd: 10.0,
-      pauseAt: null,
-      autoAdvanceAt: 9.75, // Plays full 4K-sourced dancer jump-out & dance over HD curved wall, then brings About Me
-      headline: "",
-      subline: "",
-      prompt: "Watch the sequence — or tap anywhere to skip",
-    },
-    {
       id: "menu",
-      shortLabel: "04 Menu",
+      shortLabel: "05 Menu",
       type: "menu",
       videoSource: "scene3bg",
       enterFrom: 0.0,

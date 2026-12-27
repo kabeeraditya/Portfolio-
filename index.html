@@ -82,17 +82,33 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./css/styles.css?v=20261203l" />
+    <link rel="stylesheet" href="./css/styles.css?v=20261227p" />
   </head>
   <body>
     <div class="stage" id="stage">
       <video
-        id="bg-video"
-        class="bg-video"
-        src="./assets/video/reel.mp4"
+        id="part1-video"
+        class="bg-video part1-video"
+        src="./assets/video/part1-kabirs.mp4"
         muted
+        loop
         playsinline
-        autoplay
+        preload="auto"
+      ></video>
+
+      <video
+        id="part2-video"
+        class="bg-video part2-video"
+        src="./assets/video/part2-curtain.mp4?v=20261227k"
+        playsinline
+        preload="auto"
+      ></video>
+
+      <video
+        id="part3-video"
+        class="bg-video part3-video"
+        src="./assets/video/part3-disco.mp4?v=20261227m"
+        playsinline
         preload="auto"
       ></video>
 
@@ -107,15 +123,6 @@
       ></video>
 
       <video
-        id="scene3-dance-video"
-        class="bg-video scene3-dance-video"
-        src="./assets/video/scene3-dance.mp4"
-        muted
-        playsinline
-        preload="auto"
-      ></video>
-
-      <video
         id="scene3-bg-video"
         class="bg-video scene3-bg-video"
         src="./assets/video/scene3-bg.mp4"
@@ -125,10 +132,9 @@
         preload="auto"
       ></video>
 
-      <!-- Scene Audio Tracks -->
-      <audio id="intro-audio" src="./assets/audio/intro-woh-aa-gaya.mp3" preload="auto"></audio>
-      <audio id="scene2-audio" src="./assets/audio/scene2-ready.mp3" preload="auto"></audio>
-      <audio id="dance-audio" src="./assets/audio/dance-swag.mp3" preload="auto"></audio>
+      <!-- Curtain Frozen Hold Groove & Continuous Post-Dance Track -->
+      <audio id="curtain-hold-audio" src="./assets/audio/curtain-hold-loop.m4a?v=20261227l" loop preload="auto"></audio>
+      <audio id="disco-cont-audio" src="./assets/audio/disco-continuation.m4a?v=20261227l" loop preload="auto"></audio>
 
       <!-- Scene 2: Larger 35mm Film-Reel Borders (Top & Bottom Only) -->
       <div class="scene2-film-borders" id="scene2-film-borders" aria-hidden="true">
@@ -142,19 +148,13 @@
       <!-- Minimal Top HUD (Top-right actions only) -->
       <header class="hud-top" data-no-tap>
         <div class="hud-actions">
-          <button type="button" class="hud-chip" id="toggle-sound-btn">Sound Off</button>
+          <button type="button" class="hud-chip" id="toggle-sound-btn">Sound On</button>
           <button type="button" class="hud-chip connect-btn" id="connect-now-btn">Connect Now</button>
         </div>
       </header>
 
       <!-- Active Scene Center Stage -->
       <main class="scene-stage" id="scene-stage" aria-live="polite"></main>
-
-      <!-- Autoplay-blocked audio unlock pill (hidden automatically once sound starts) -->
-      <button type="button" class="audio-unlock-pill" id="audio-unlock-pill" hidden>
-        <span class="tap-dot" aria-hidden="true"></span>
-        <span>Tap anywhere to play sound</span>
-      </button>
 
       <!-- Section Detail Modal (opens when choosing any of the 5 options in Scene 4) -->
       <div class="detail-backdrop" id="detail-backdrop" data-no-tap hidden>
@@ -204,7 +204,7 @@
         <p>Contact: kabeeraditya05@gmail.com · LinkedIn: https://www.linkedin.com/in/kabeer-aditya-32586a2b8/</p>
       </section>
     </noscript>
-    <script src="./js/data.js?v=20261203k"></script>
-    <script src="./js/scene-player.js?v=20261203k"></script>
+    <script src="./js/data.js?v=20261227p"></script>
+    <script src="./js/scene-player.js?v=20261227p"></script>
   </body>
 </html>

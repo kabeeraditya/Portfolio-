@@ -32,6 +32,8 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -75,53 +77,40 @@ a {
   transition: opacity 0.25s ease;
 }
 
+.part1-video,
+.part2-video,
+.part3-video,
 .scene2-video,
-.scene3-dance-video,
 .scene3-bg-video {
   opacity: 0;
 }
 
-.stage.is-scene2 #bg-video,
-.stage.is-dance #bg-video,
-.stage.is-menu #bg-video {
-  opacity: 0;
-}
-
-/* Scene 1 & Scene 2: Framed cleanly inside TOP & BOTTOM 35mm film-reel borders */
-.stage.is-scene1 #bg-video,
+/* Scenes 1-4: Uncropped full-height/width framing on #000 (keeps crown & both sides 100% intact) */
+.stage.is-part1 .part1-video,
+.stage.is-part2 .part2-video,
+.stage.is-part3 .part3-video,
 .stage.is-scene2 .scene2-video {
   opacity: 1;
-  top: 46px;
-  bottom: 46px;
+  inset: 0;
+  top: 0;
+  bottom: 0;
   left: 0;
   right: 0;
   width: 100%;
-  height: calc(100% - 92px);
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  background: #000000;
 }
 
-/* Scene 3: Crisp segmented dancer over translucent rotating curved wall */
-.stage.is-dance .scene3-dance-video {
-  opacity: 1;
-}
-
-/* Scene 4: HD rotating curved wall */
+/* Scene 5: HD rotating curved wall */
 .stage.is-menu .scene3-bg-video {
   opacity: 1;
 }
 
-/* 35mm Film-Reel Borders (Top & Bottom on Scene 1 & Scene 2) */
+/* Film-Reel Borders hidden across full-screen 4K scenes */
 .scene2-film-borders {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.stage.is-scene1 .scene2-film-borders,
-.stage.is-scene2 .scene2-film-borders {
-  opacity: 1;
+  display: none;
 }
 
 .reel-border-top,
@@ -163,13 +152,15 @@ a {
   transition: opacity 0.35s ease;
 }
 
-/* Transparent veil removed on dance scene so video feels airy & crisp */
-.stage.is-dance .stage-scrim {
-  opacity: 0;
+/* Keep HD 3-part intro sequence crystal clear and unobstructed */
+.stage.is-part1 .stage-scrim,
+.stage.is-part2 .stage-scrim,
+.stage.is-part3 .stage-scrim {
+  opacity: 0.1;
 }
 
 .stage.is-scene2 .stage-scrim {
-  opacity: 0.24;
+  opacity: 0.44;
 }
 
 .stage.is-menu .stage-scrim {
@@ -396,14 +387,15 @@ a {
   letter-spacing: 0.05em;
   font-size: clamp(2.4rem, 6vw, 5.2rem);
   line-height: 1;
-  color: #ffffff;
+  color: #e50914;
+  text-shadow: 0 10px 34px rgba(0, 0, 0, 0.92), 0 2px 10px rgba(0, 0, 0, 0.92);
   animation: pillarDrop 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .pillar-word:nth-child(1) { animation-delay: 0.05s; }
-.pillar-word:nth-child(2) { animation-delay: 0.15s; color: rgba(255, 255, 255, 0.55); }
+.pillar-word:nth-child(2) { animation-delay: 0.15s; color: rgba(229, 9, 20, 0.72); }
 .pillar-word:nth-child(3) { animation-delay: 0.25s; }
-.pillar-word:nth-child(4) { animation-delay: 0.35s; color: rgba(255, 255, 255, 0.55); }
+.pillar-word:nth-child(4) { animation-delay: 0.35s; color: rgba(229, 9, 20, 0.72); }
 .pillar-word:nth-child(5) { animation-delay: 0.45s; }
 
 @keyframes pillarDrop {
@@ -1039,6 +1031,8 @@ a {
 .detail-body {
   padding: 1.25rem 2rem 1.5rem;
   overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -1746,6 +1740,9 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
+  padding: 0.24rem 0.72rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.82);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 600;
@@ -1845,11 +1842,12 @@ a {
     gap: 0.85rem;
   }
   .cam-lens-badge {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
   }
   .callout-title {
-    font-size: clamp(1.05rem, 2.8vw, 1.35rem);
+    font-size: clamp(0.78rem, 1.5vw, 1.02rem);
+    line-height: 1.08;
   }
   .callout-sub {
     display: none;
@@ -1876,12 +1874,6 @@ a {
     height: 32px;
     background-size: 40px 16px;
   }
-  .stage.is-scene1 #bg-video,
-  .stage.is-scene2 .scene2-video {
-    top: 32px;
-    bottom: 32px;
-    height: calc(100% - 64px);
-  }
   .intro-name {
     flex-wrap: nowrap;
     white-space: nowrap;
@@ -1891,9 +1883,24 @@ a {
     font-size: clamp(2.25rem, 10.6vw, 3.6rem);
   }
   .pillar-word {
-    font-size: clamp(1.95rem, 9.8vw, 3.1rem);
+    font-size: clamp(1.5rem, 7.2vw, 2.6rem);
+  }
+  .pillars-row {
+    gap: 0.35rem 0.6rem;
+    padding: 0 0.75rem;
   }
   .tap-prompt {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(3.35rem, calc(env(safe-area-inset-bottom) + 2.8rem));
+    max-width: calc(100vw - 1.5rem);
+    white-space: nowrap;
+    font-size: 0.58rem;
+    padding: 0.22rem 0.64rem;
+    letter-spacing: 0.06em;
+  }
+  .stage.is-menu .tap-prompt {
     display: none;
   }
   .dance-wing {
@@ -2038,5 +2045,53 @@ a {
   .film-frame {
     width: 225px;
     height: 155px;
+  }
+}
+
+/* Mobile horizontal landscape orientation (phones rotated sideways) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud-top {
+    padding: 0.5rem 1rem 0.35rem;
+  }
+  .hud-bottom {
+    padding: 0.45rem 1rem;
+  }
+  .hud-chip,
+  .nav-btn {
+    padding: 0.32rem 0.72rem;
+    font-size: 0.68rem;
+  }
+  .tap-prompt {
+    font-size: 0.58rem;
+    padding: 0.18rem 0.56rem;
+  }
+  .camera-col {
+    width: clamp(175px, 26vw, 230px);
+    gap: 0.45rem;
+  }
+  .cam-box-body.polaroid-body {
+    height: 58px;
+    min-height: 58px;
+    padding: 0.35rem 0.5rem;
+  }
+  .cam-lens-badge {
+    width: 30px;
+    height: 30px;
+  }
+  .callout-sub {
+    display: none;
+  }
+  .about-me-trigger {
+    height: 68dvh;
+  }
+}
+
+/* Native 9:16 portrait mobile reels fill vertical phones edge-to-edge */
+@media (max-width: 768px) and (orientation: portrait) {
+  .stage.is-part1 .part1-video,
+  .stage.is-part2 .part2-video,
+  .stage.is-part3 .part3-video,
+  .stage.is-scene2 .scene2-video {
+    object-fit: cover;
   }
 }

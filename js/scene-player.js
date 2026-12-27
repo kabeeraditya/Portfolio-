@@ -100,13 +100,54 @@
     preloadHoverPortraits();
 
     const stage = document.getElementById("stage");
-    const video = document.getElementById("bg-video");
+    const partVideos = {
+      part1: document.getElementById("part1-video"),
+      part2: document.getElementById("part2-video"),
+      part3: document.getElementById("part3-video"),
+    };
     const scene2Video = document.getElementById("scene2-video");
-    const danceVideo = document.getElementById("scene3-dance-video");
     const scene3BgVideo = document.getElementById("scene3-bg-video");
-    const introAudio = document.getElementById("intro-audio");
-    const scene2Audio = document.getElementById("scene2-audio");
-    const danceAudio = document.getElementById("dance-audio");
+    const curtainHoldAudio = document.getElementById("curtain-hold-audio");
+    const discoContAudio = document.getElementById("disco-cont-audio");
+
+    const desktopVideoSources = {
+      part1: partVideos.part1 ? partVideos.part1.getAttribute("src") : "",
+      part2: partVideos.part2 ? partVideos.part2.getAttribute("src") : "",
+      part3: partVideos.part3 ? partVideos.part3.getAttribute("src") : "",
+      scene2: scene2Video ? scene2Video.getAttribute("src") : "",
+    };
+    const mobileVideoSources = {
+      part1: "./assets/video/part1-kabirs-mobile.mp4?v=20261227p",
+      part2: "./assets/video/part2-curtain-mobile.mp4?v=20261227p",
+      part3: "./assets/video/part3-disco-mobile.mp4?v=20261227p",
+      scene2: "./assets/video/scene2-mobile.mp4?v=20261227p",
+    };
+    const portraitMediaQuery = window.matchMedia("(max-width: 768px) and (orientation: portrait)");
+    let usingMobileVideos = false;
+
+    function applyResponsiveVideoSources(forceReloadActive) {
+      const wantMobile = portraitMediaQuery.matches;
+      if (wantMobile === usingMobileVideos) return;
+      usingMobileVideos = wantMobile;
+      const targetMap = wantMobile ? mobileVideoSources : desktopVideoSources;
+      Object.keys(targetMap).forEach((key) => {
+        const el = key === "scene2" ? scene2Video : partVideos[key];
+        const nextSrc = targetMap[key];
+        if (!el || !nextSrc) return;
+        const wasPlaying = !el.paused;
+        el.src = nextSrc;
+        el.load();
+        if (forceReloadActive && wasPlaying) {
+          const p = el.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+      });
+    }
+
+    applyResponsiveVideoSources(false);
+    if (typeof portraitMediaQuery.addEventListener === "function") {
+      portraitMediaQuery.addEventListener("change", () => applyResponsiveVideoSources(true));
+    }
     const sceneStage = document.getElementById("scene-stage");
     const pillsWrap = document.getElementById("scene-pills");
     const counterEl = document.getElementById("scene-counter");
@@ -138,13 +179,11 @@
     let activeIdx = 0;
     let activeCompanyOpt = null;
     let activeCompanyIdx = 0;
-    let desiredSceneSeek = null;
     let isSoundMuted = false;
+    let awaitingFirstTapOrScrollSound = true;
     let audioSlotsPrimed = false;
-    let introPendingUnlock = false;
-    let scene2PendingUnlock = false;
-    let dancePendingUnlock = false;
-    let justUnlockedAudioAt = 0;
+    let soundTapConsumedThisEvent = false;
+    let touchUnlockTimestamp = 0;
     let lastWheelAt = 0;
     let touchStartX = 0;
     let touchStartY = 0;
@@ -455,44 +494,24 @@
 
     function renderSceneContent(idx) {
       const sc = scenes[idx];
-      stage.classList.toggle("is-scene1", sc.id === "name");
-      stage.classList.toggle("is-dance", sc.type === "dance");
+      stage.classList.toggle("is-part1", sc.videoSource === "part1");
+      stage.classList.toggle("is-part2", sc.videoSource === "part2");
+      stage.classList.remove("is-part2-frozen");
+      stage.classList.toggle("is-part3", sc.videoSource === "part3");
       stage.classList.toggle("is-menu", sc.type === "menu");
       stage.classList.toggle("is-scene2", sc.videoSource === "scene2");
 
-      if (sc.type === "statement") {
-        if (sc.id === "name") {
-          sceneStage.innerHTML = `
-            <div class="statement-wrap">
-              <h1 class="intro-name">
-                <span class="name-word-same">Kabeer</span>
-                <span class="name-word-same">Aditya</span>
-              </h1>
-            </div>
-          `;
-        } else {
-          sceneStage.innerHTML = `
-            <div class="statement-wrap">
-              <div class="pillars-row">
-                <span class="pillar-word">Filmmaking</span>
-                <span class="pillar-word">/</span>
-                <span class="pillar-word">Marketing</span>
-                <span class="pillar-word">/</span>
-                <span class="pillar-word">Content</span>
-              </div>
-            </div>
-          `;
-        }
-      } else if (sc.type === "dance") {
+      if (sc.type === "intro") {
+        sceneStage.innerHTML = "";
+      } else if (sc.type === "statement") {
         sceneStage.innerHTML = `
-          <div class="dance-stage" aria-hidden="true">
-            <div class="dance-wing dance-wing-left">
-              <span>HEY,</span>
-              <span>WELCOME</span>
-            </div>
-            <div class="dance-wing dance-wing-right">
-              <span>SWAGAT HAI</span>
-              <span>AAPKA</span>
+          <div class="statement-wrap">
+            <div class="pillars-row">
+              <span class="pillar-word">Filmmaking</span>
+              <span class="pillar-word">/</span>
+              <span class="pillar-word">Content</span>
+              <span class="pillar-word">/</span>
+              <span class="pillar-word">Marketing</span>
             </div>
           </div>
         `;
@@ -616,39 +635,79 @@
         progressEl.style.width = `${(((idx + 1) / total) * 100).toFixed(2)}%`;
       }
       if (tapLabelEl) {
-        tapLabelEl.textContent = sc.prompt || "Tap anywhere to continue";
+        if (idx === 0 && awaitingFirstTapOrScrollSound && !isSoundMuted) {
+          tapLabelEl.textContent = "Tap anywhere or scroll to begin sound";
+        } else {
+          tapLabelEl.textContent = sc.prompt || "Tap anywhere to continue";
+        }
       }
       if (nextBtn) {
         nextBtn.textContent = idx === total - 1 ? "Replay ↺" : "Next →";
       }
     }
 
+    function updateSoundButtonUI(blocked) {
+      if (!toggleSoundBtn) return;
+      toggleSoundBtn.textContent = isSoundMuted || blocked ? "Sound On" : "Sound Off";
+    }
+
+    function getActivePartVideo() {
+      const sc = scenes[activeIdx];
+      return sc && sc.videoSource ? partVideos[sc.videoSource] || null : null;
+    }
+
     function pauseAllVideosExcept(activeKey) {
-      if (activeKey !== "bg" && video) video.pause();
+      Object.keys(partVideos).forEach((key) => {
+        const v = partVideos[key];
+        if (key !== activeKey && v) {
+          v.pause();
+          v.muted = true;
+        }
+      });
       if (activeKey !== "scene2" && scene2Video) scene2Video.pause();
-      if (activeKey !== "dance" && danceVideo) danceVideo.pause();
       if (activeKey !== "scene3bg" && scene3BgVideo) scene3BgVideo.pause();
+    }
+
+    function playActivePartVideo(partVideo, sc) {
+      if (!partVideo) return;
+      partVideo.volume = 1;
+      const keepSilentUntilFirstAction = sc && sc.id === "part1" && awaitingFirstTapOrScrollSound;
+      partVideo.muted = isSoundMuted || keepSilentUntilFirstAction;
+      if (keepSilentUntilFirstAction) {
+        setAudioUnlockPrompt(true);
+        updateSoundButtonUI(true);
+      }
+      const p = partVideo.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (!isSoundMuted && !partVideo.muted && !keepSilentUntilFirstAction) {
+            setAudioUnlockPrompt(false);
+            updateSoundButtonUI(false);
+          }
+        }).catch((err) => {
+          if (err && err.name === "AbortError") return;
+          if (!isSoundMuted) {
+            partVideo.muted = true;
+            setAudioUnlockPrompt(true);
+            updateSoundButtonUI(true);
+            if (tapLabelEl && sc && sc.id === "part1") {
+              tapLabelEl.textContent = "Tap anywhere or scroll to begin sound";
+            }
+            const mp = partVideo.play();
+            if (mp && typeof mp.catch === "function") mp.catch(() => {});
+          }
+        });
+      }
     }
 
     function syncVideoToScene(idx) {
       const sc = scenes[idx];
-      desiredSceneSeek = null;
 
       if (sc.videoSource === "scene2" && scene2Video) {
         pauseAllVideosExcept("scene2");
         try {
           scene2Video.currentTime = sc.enterFrom ?? 0;
           const p = scene2Video.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
-        } catch (_) {}
-        return;
-      }
-
-      if (sc.videoSource === "dance" && danceVideo) {
-        pauseAllVideosExcept("dance");
-        try {
-          danceVideo.currentTime = 0;
-          const p = danceVideo.play();
           if (p && typeof p.catch === "function") p.catch(() => {});
         } catch (_) {}
         return;
@@ -664,32 +723,32 @@
         return;
       }
 
-      pauseAllVideosExcept("bg");
-      if (!video) return;
-      const targetTime = sc.enterFrom ?? sc.loopStart ?? 0;
-      desiredSceneSeek = targetTime;
+      const activeKey = sc.videoSource;
+      const partVideo = activeKey ? partVideos[activeKey] : null;
+      pauseAllVideosExcept(activeKey);
+      if (!partVideo) return;
 
-      const applySeek = () => {
+      if (partVideo.readyState >= 1) {
         try {
-          if (video.seekable && video.seekable.length > 0) {
-            const maxSeek = video.seekable.end(video.seekable.length - 1);
-            if (targetTime <= maxSeek) {
-              video.currentTime = targetTime;
-              desiredSceneSeek = null;
-            }
-          } else {
-            video.currentTime = targetTime;
-          }
-          const p = video.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
+          partVideo.currentTime = 0;
         } catch (_) {}
-      };
-
-      if (video.readyState >= 1) {
-        applySeek();
       } else {
-        video.addEventListener("loadedmetadata", applySeek, { once: true });
+        // Ensure late metadata never leaves a previously scrubbed offset without losing user-gesture play()
+        partVideo.addEventListener(
+          "loadedmetadata",
+          () => {
+            if (scenes[activeIdx] === sc && partVideo.currentTime > 0.2) {
+              try {
+                partVideo.currentTime = 0;
+              } catch (_) {}
+            }
+          },
+          { once: true }
+        );
       }
+
+      // Always invoke play() synchronously inside the tap/scene-transition stack so browsers keep audio unlocked
+      playActivePartVideo(partVideo, sc);
     }
 
     function stopTrack(track) {
@@ -705,130 +764,105 @@
       if (audioUnlockPill) audioUnlockPill.hidden = !show;
     }
 
-    function primeAudioSlots(activeTrack) {
+    function primeAudioSlots() {
       if (audioSlotsPrimed || isSoundMuted) return;
       audioSlotsPrimed = true;
-      [introAudio, scene2Audio, danceAudio].forEach((a) => {
-        if (!a || a === activeTrack || !a.paused) return;
+      [curtainHoldAudio, discoContAudio].forEach((track) => {
+        if (!track || !track.paused) return;
         try {
-          a.muted = true;
-          const p = a.play();
+          track.muted = true;
+          const p = track.play();
           if (p && typeof p.then === "function") {
             p.then(() => {
-              a.pause();
-              a.currentTime = 0;
-              a.muted = isSoundMuted;
+              const sc = scenes[activeIdx];
+              if (track === discoContAudio && sc && sc.videoSource === "scene2") return;
+              if (track === curtainHoldAudio && sc && sc.videoSource === "part2" && stage.classList.contains("is-part2-frozen")) return;
+              track.pause();
+              track.currentTime = 0;
+              track.muted = isSoundMuted;
             }).catch(() => {
-              a.muted = isSoundMuted;
+              track.muted = isSoundMuted;
             });
           } else {
-            a.muted = isSoundMuted;
+            track.muted = isSoundMuted;
           }
         } catch (_) {
-          a.muted = isSoundMuted;
+          track.muted = isSoundMuted;
         }
       });
-    }
-
-    function playTrack(track, onBlocked, onPlaying) {
-      if (!track) return;
-      track.muted = isSoundMuted;
-      if (isSoundMuted) return;
-      try {
-        if (track.readyState >= 1 && track.currentTime > 0.05) {
-          track.currentTime = 0;
-        }
-        const p = track.play();
-        if (p && typeof p.then === "function") {
-          p.then(() => {
-            if (typeof onPlaying === "function") onPlaying();
-          }).catch(() => {
-            if (typeof onBlocked === "function") onBlocked();
-          });
-        } else if (typeof onPlaying === "function") {
-          onPlaying();
-        }
-      } catch (_) {
-        if (typeof onBlocked === "function") onBlocked();
-      }
     }
 
     function syncAudioToScene(idx) {
       const sc = scenes[idx];
       if (!sc) return;
 
-      if (sc.id === "name") {
-        stopTrack(scene2Audio);
-        stopTrack(danceAudio);
-        scene2PendingUnlock = false;
-        dancePendingUnlock = false;
-        playTrack(
-          introAudio,
-          () => {
-            introPendingUnlock = true;
-            setAudioUnlockPrompt(true);
-            if (tapLabelEl && scenes[activeIdx] && scenes[activeIdx].id === "name") {
-              tapLabelEl.textContent = "Tap anywhere to start with sound";
-            }
-          },
-          () => {
-            introPendingUnlock = false;
-            setAudioUnlockPrompt(false);
-          }
-        );
-        // Fallback guard if browser pauses or delays autoplay silently without rejecting immediately
-        setTimeout(() => {
-          if (scenes[activeIdx] && scenes[activeIdx].id === "name" && !isSoundMuted && introAudio && introAudio.paused) {
-            introPendingUnlock = true;
-            setAudioUnlockPrompt(true);
-            if (tapLabelEl) tapLabelEl.textContent = "Tap anywhere to start with sound";
-          }
-        }, 650);
+      const partVideo = sc.videoSource ? partVideos[sc.videoSource] : null;
+      if (partVideo) {
+        if (curtainHoldAudio) stopTrack(curtainHoldAudio);
+        if (discoContAudio) stopTrack(discoContAudio);
+        if (sc.id === "part1" && awaitingFirstTapOrScrollSound && !isSoundMuted) {
+          setAudioUnlockPrompt(true);
+          updateSoundButtonUI(true);
+          if (tapLabelEl) tapLabelEl.textContent = "Tap anywhere or scroll to begin sound";
+          return;
+        }
+        setAudioUnlockPrompt(false);
+        updateSoundButtonUI(false);
         return;
+      }
+
+      if (curtainHoldAudio) stopTrack(curtainHoldAudio);
+
+      // Keep Jimmy Jimmy playing only on Scene 4 (Filmmaking); mute cleanly once Scene 5 (About Me) opens
+      if (discoContAudio) {
+        if (sc.videoSource === "scene2") {
+          discoContAudio.volume = 1;
+          discoContAudio.muted = isSoundMuted;
+          if (!isSoundMuted && discoContAudio.paused) {
+            const p = discoContAudio.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        } else {
+          stopTrack(discoContAudio);
+        }
       }
 
       setAudioUnlockPrompt(false);
+      updateSoundButtonUI(false);
+    }
 
-      if (sc.videoSource === "scene2") {
-        stopTrack(introAudio);
-        stopTrack(danceAudio);
-        introPendingUnlock = false;
-        dancePendingUnlock = false;
-        playTrack(
-          scene2Audio,
-          () => {
-            scene2PendingUnlock = true;
-          },
-          () => {
-            scene2PendingUnlock = false;
-          }
-        );
-        return;
+    function activateFirstSoundOnly() {
+      const sc = scenes[activeIdx];
+      const partVideo = getActivePartVideo();
+      awaitingFirstTapOrScrollSound = false;
+      isSoundMuted = false;
+      primeAudioSlots();
+      if (partVideo) {
+        partVideo.volume = 1;
+        partVideo.muted = false;
+        const p = partVideo.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            setAudioUnlockPrompt(false);
+            updateSoundButtonUI(false);
+            if (tapLabelEl && sc && sc.prompt) tapLabelEl.textContent = sc.prompt;
+          }).catch((err) => {
+            if (err && err.name === "AbortError") return;
+            // Some browsers do not grant unmute permission on wheel scroll before a click/key gesture
+            awaitingFirstTapOrScrollSound = true;
+            partVideo.muted = true;
+            setAudioUnlockPrompt(true);
+            updateSoundButtonUI(true);
+            if (tapLabelEl) tapLabelEl.textContent = "Tap anywhere or scroll to begin sound";
+            const mp = partVideo.play();
+            if (mp && typeof mp.catch === "function") mp.catch(() => {});
+          });
+          return;
+        }
       }
-
-      if (sc.videoSource === "dance") {
-        stopTrack(introAudio);
-        stopTrack(scene2Audio);
-        introPendingUnlock = false;
-        scene2PendingUnlock = false;
-        playTrack(
-          danceAudio,
-          () => {
-            dancePendingUnlock = true;
-          },
-          () => {
-            dancePendingUnlock = false;
-          }
-        );
-        return;
-      }
-
-      stopTrack(introAudio);
-      stopTrack(scene2Audio);
-      stopTrack(danceAudio);
-      introPendingUnlock = false;
-      scene2PendingUnlock = false;
-      dancePendingUnlock = false;
+      setAudioUnlockPrompt(false);
+      updateSoundButtonUI(false);
+      if (tapLabelEl && sc && sc.prompt) tapLabelEl.textContent = sc.prompt;
     }
 
     function unlockAudioOnGesture(e) {
@@ -839,40 +873,27 @@
       const sc = scenes[activeIdx];
       if (!sc) return;
 
-      if (introPendingUnlock && introAudio && sc.id === "name") {
-        justUnlockedAudioAt = performance.now();
-        primeAudioSlots(introAudio);
-        playTrack(
-          introAudio,
-          () => {
-            introPendingUnlock = true;
-          },
-          () => {
-            introPendingUnlock = false;
-            setAudioUnlockPrompt(false);
-            if (tapLabelEl) tapLabelEl.textContent = sc.prompt || "Tap anywhere to continue";
-          }
-        );
-        return;
-      }
-      if (scene2PendingUnlock && scene2Audio && sc.videoSource === "scene2") {
-        primeAudioSlots(scene2Audio);
-        playTrack(scene2Audio, null, () => {
-          scene2PendingUnlock = false;
-        });
-        return;
-      }
-      if (dancePendingUnlock && danceAudio && sc.videoSource === "dance") {
-        primeAudioSlots(danceAudio);
-        playTrack(danceAudio, null, () => {
-          dancePendingUnlock = false;
-        });
-        return;
-      }
+      primeAudioSlots();
 
-      const activeTrack =
-        sc.id === "name" ? introAudio : sc.videoSource === "scene2" ? scene2Audio : sc.videoSource === "dance" ? danceAudio : null;
-      primeAudioSlots(activeTrack);
+      const partVideo = sc.videoSource ? partVideos[sc.videoSource] : null;
+      if (
+        partVideo &&
+        !(sc.id === "part2" && stage.classList.contains("is-part2-frozen")) &&
+        (awaitingFirstTapOrScrollSound || partVideo.muted || partVideo.paused)
+      ) {
+        if (sc.id === "part1" && e) {
+          if (e.type === "click") {
+            soundTapConsumedThisEvent = true;
+          } else if (e.type === "touchend") {
+            touchUnlockTimestamp = performance.now();
+          }
+        }
+        activateFirstSoundOnly();
+      } else if (discoContAudio && sc.videoSource === "scene2" && discoContAudio.paused) {
+        discoContAudio.muted = false;
+        const p = discoContAudio.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      }
     }
 
     function goToScene(idx) {
@@ -894,46 +915,30 @@
       goToScene(activeIdx - 1);
     }
 
-    if (video) {
-      video.addEventListener("progress", () => {
-        if (desiredSceneSeek !== null && video.seekable && video.seekable.length > 0) {
-          const maxSeek = video.seekable.end(video.seekable.length - 1);
-          if (desiredSceneSeek <= maxSeek) {
-            video.currentTime = desiredSceneSeek;
-            desiredSceneSeek = null;
+    // Part 1 loops until tapped; Part 2 freezes with disco lights + continuous beat until user taps/scrolls; Part 3 advances cleanly into Craft & continues Jimmy Jimmy
+    if (partVideos.part2) {
+      partVideos.part2.addEventListener("ended", () => {
+        const sc = scenes[activeIdx];
+        if (sc && sc.videoSource === "part2") {
+          stage.classList.add("is-part2-frozen");
+          if (curtainHoldAudio) {
+            curtainHoldAudio.volume = 1;
+            curtainHoldAudio.muted = isSoundMuted;
+            if (!isSoundMuted) {
+              try {
+                curtainHoldAudio.currentTime = 0;
+              } catch (_) {}
+              const p = curtainHoldAudio.play();
+              if (p && typeof p.catch === "function") p.catch(() => {});
+            }
           }
         }
       });
-
-      video.addEventListener("timeupdate", () => {
-        const sc = scenes[activeIdx];
-        if (!sc || sc.videoSource) return;
-        if (video.currentTime >= sc.loopEnd) {
-          video.currentTime = sc.loopStart;
-        }
-      });
-
-      video.addEventListener("canplay", () => {
-        const sc = scenes[activeIdx];
-        if (sc && sc.videoSource) return;
-        if (video.paused) {
-          const p = video.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
-        }
-      });
     }
-
-    if (danceVideo) {
-      danceVideo.addEventListener("timeupdate", () => {
+    if (partVideos.part3) {
+      partVideos.part3.addEventListener("ended", () => {
         const sc = scenes[activeIdx];
-        if (!sc || sc.videoSource !== "dance") return;
-        if (sc.autoAdvanceAt !== null && danceVideo.currentTime >= sc.autoAdvanceAt) {
-          goToScene(activeIdx + 1);
-        }
-      });
-      danceVideo.addEventListener("ended", () => {
-        const sc = scenes[activeIdx];
-        if (sc && sc.videoSource === "dance") {
+        if (sc && sc.videoSource === "part3") {
           goToScene(activeIdx + 1);
         }
       });
@@ -942,8 +947,14 @@
     stage.addEventListener("click", (e) => {
       if (detailBackdrop && !detailBackdrop.hidden) return;
       if (e.target.closest("a, button, [data-no-tap]")) return;
-      // If first tap unlocked blocked intro sound on Scene 1, let the intro play instead of skipping immediately
-      if (scenes[activeIdx] && scenes[activeIdx].id === "name" && performance.now() - justUnlockedAudioAt < 350) {
+      // First tap/click on Scene 1 turns sound ON only; second tap advances to Curtain Reveal
+      if (
+        soundTapConsumedThisEvent ||
+        (scenes[activeIdx] && scenes[activeIdx].id === "part1" && (awaitingFirstTapOrScrollSound || performance.now() - touchUnlockTimestamp < 650))
+      ) {
+        soundTapConsumedThisEvent = false;
+        touchUnlockTimestamp = 0;
+        if (awaitingFirstTapOrScrollSound) activateFirstSoundOnly();
         spawnRipple(e.clientX, e.clientY);
         return;
       }
@@ -963,6 +974,10 @@
       }
       if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " ") {
         e.preventDefault();
+        if (scenes[activeIdx] && scenes[activeIdx].id === "part1" && awaitingFirstTapOrScrollSound) {
+          activateFirstSoundOnly();
+          return;
+        }
         nextScene();
       } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -977,8 +992,16 @@
         const now = performance.now();
         if (now - lastWheelAt < 700 || Math.abs(e.deltaY) < 18) return;
         lastWheelAt = now;
-        if (e.deltaY > 0) nextScene();
-        else prevScene();
+        if (e.deltaY > 0) {
+          // First scroll down on Scene 1 plays sound only; second scroll advances to Curtain Reveal
+          if (scenes[activeIdx] && scenes[activeIdx].id === "part1" && awaitingFirstTapOrScrollSound) {
+            activateFirstSoundOnly();
+            return;
+          }
+          nextScene();
+        } else {
+          prevScene();
+        }
       },
       { passive: true }
     );
@@ -999,8 +1022,26 @@
         if ((detailBackdrop && !detailBackdrop.hidden) || !e.changedTouches[0]) return;
         const dx = e.changedTouches[0].clientX - touchStartX;
         const dy = e.changedTouches[0].clientY - touchStartY;
-        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+        const isHorizontalSwipe = Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy);
+        const isVerticalSwipe = Math.abs(dy) > 42 && Math.abs(dy) > Math.abs(dx);
+        if (!isHorizontalSwipe && !isVerticalSwipe) return;
+
+        // First swipe on Scene 1 activates sound only (matches desktop first-scroll behavior)
+        if (
+          scenes[activeIdx] &&
+          scenes[activeIdx].id === "part1" &&
+          (awaitingFirstTapOrScrollSound || performance.now() - touchUnlockTimestamp < 650)
+        ) {
+          touchUnlockTimestamp = 0;
+          if (awaitingFirstTapOrScrollSound) activateFirstSoundOnly();
+          return;
+        }
+
+        if (isHorizontalSwipe) {
           if (dx < 0) nextScene();
+          else prevScene();
+        } else {
+          if (dy < 0) nextScene();
           else prevScene();
         }
       },
@@ -1018,22 +1059,7 @@
     if (audioUnlockPill) {
       audioUnlockPill.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (isSoundMuted) {
-          isSoundMuted = false;
-          if (toggleSoundBtn) toggleSoundBtn.textContent = "Sound Off";
-        }
-        primeAudioSlots(introAudio);
-        playTrack(
-          introAudio,
-          null,
-          () => {
-            introPendingUnlock = false;
-            setAudioUnlockPrompt(false);
-            if (tapLabelEl && scenes[activeIdx]) {
-              tapLabelEl.textContent = scenes[activeIdx].prompt || "Tap anywhere to continue";
-            }
-          }
-        );
+        activateFirstSoundOnly();
       });
     }
 
@@ -1044,30 +1070,63 @@
     if (toggleSoundBtn) {
       toggleSoundBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        isSoundMuted = !isSoundMuted;
-        [introAudio, scene2Audio, danceAudio].forEach((a) => {
-          if (a) {
-            a.muted = isSoundMuted;
-            if (isSoundMuted) {
-              try {
-                a.pause();
-              } catch (_) {}
-            }
-          }
+        const sc = scenes[activeIdx];
+        const activeKey = sc ? sc.videoSource : null;
+        const partVideo = getActivePartVideo();
+        const isCurrentlyBlocked =
+          !isSoundMuted &&
+          (awaitingFirstTapOrScrollSound || (partVideo && partVideo.muted));
+
+        if (isCurrentlyBlocked) {
+          isSoundMuted = false;
+        } else {
+          isSoundMuted = !isSoundMuted;
+        }
+        awaitingFirstTapOrScrollSound = false;
+
+        Object.keys(partVideos).forEach((key) => {
+          const v = partVideos[key];
+          if (v) v.muted = isSoundMuted || key !== activeKey;
         });
-        toggleSoundBtn.textContent = isSoundMuted ? "Sound On" : "Sound Off";
-        if (!isSoundMuted) {
-          const sc = scenes[activeIdx];
-          if (sc && sc.id === "name" && introAudio && introAudio.paused) {
-            introPendingUnlock = false;
-            playTrack(introAudio);
-          } else if (sc && sc.videoSource === "scene2" && scene2Audio && scene2Audio.paused) {
-            scene2PendingUnlock = false;
-            playTrack(scene2Audio);
-          } else if (sc && sc.videoSource === "dance" && danceAudio && danceAudio.paused) {
-            dancePendingUnlock = false;
-            playTrack(danceAudio);
+        if (curtainHoldAudio) {
+          curtainHoldAudio.muted = isSoundMuted;
+          if (isSoundMuted) {
+            try {
+              curtainHoldAudio.pause();
+            } catch (_) {}
           }
+        }
+        if (discoContAudio) {
+          discoContAudio.muted = isSoundMuted;
+          if (isSoundMuted) {
+            try {
+              discoContAudio.pause();
+            } catch (_) {}
+          }
+        }
+        updateSoundButtonUI(false);
+        if (!isSoundMuted) {
+          primeAudioSlots();
+          if (partVideo) {
+            setAudioUnlockPrompt(false);
+            partVideo.volume = 1;
+            partVideo.muted = false;
+            if (activeKey === "part2" && stage.classList.contains("is-part2-frozen") && curtainHoldAudio) {
+              curtainHoldAudio.volume = 1;
+              const p = curtainHoldAudio.play();
+              if (p && typeof p.catch === "function") p.catch(() => {});
+            } else if (partVideo.paused) {
+              const p = partVideo.play();
+              if (p && typeof p.catch === "function") p.catch(() => {});
+            }
+            if (tapLabelEl && sc && sc.prompt) tapLabelEl.textContent = sc.prompt;
+          } else if (discoContAudio && activeKey === "scene2" && discoContAudio.paused) {
+            discoContAudio.volume = 1;
+            const p = discoContAudio.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        } else {
+          setAudioUnlockPrompt(false);
         }
       });
     }
