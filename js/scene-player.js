@@ -117,10 +117,9 @@
       scene2: scene2Video ? scene2Video.getAttribute("src") : "",
     };
     const mobileVideoSources = {
-      part1: "./assets/video/part1-kabirs-mobile.mp4?v=20261227r",
-      part2: "./assets/video/part2-curtain-mobile.mp4?v=20261227p",
-      part3: "./assets/video/part3-disco-mobile.mp4?v=20261227p",
-      scene2: "./assets/video/scene2-mobile.mp4?v=20261227r",
+      part1: "./assets/video/part1-kabirs-mobile.mp4?v=20261227s",
+      part2: "./assets/video/part2-curtain-mobile.mp4?v=20261227s",
+      part3: "./assets/video/part3-disco-mobile.mp4?v=20261227s",
     };
     const portraitMediaQuery = window.matchMedia("(max-width: 768px) and (orientation: portrait)");
     let usingMobileVideos = false;
